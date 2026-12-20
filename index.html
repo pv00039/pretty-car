@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="en" class="theme-night">
+<html lang="ro" class="theme-night">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>pretty-car | exceptional cars, bought and sold</title>
-<meta name="description" content="pretty-car buys, sells and part-exchanges exceptional cars. Every car is inspected, documented and ready to drive. Viewings by appointment.">
+<title>pretty-car | mașini excepționale, cumpărate și vândute</title>
+<meta name="description" content="pretty-car cumpără, vinde și preia în schimb mașini excepționale. Fiecare mașină este inspectată, documentată și gata de drum. Vizionări doar cu programare.">
 <meta name="theme-color" content="#000000">
 <!-- kept out of search results until the contact details and prices are real; delete this line to allow indexing -->
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@600;700;800&family=Saira:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Saira+Extra+Condensed:wght@800&family=Saira:wght@400;500;600&display=swap" rel="stylesheet">
 <script>
   // lighting mood before first paint: ?theme=day|night, else the visitor's last choice, else night
   (() => { const q = new URLSearchParams(location.search).get('theme'); let t = q || localStorage.getItem('pc.theme') || 'night';
@@ -24,7 +24,9 @@
 </script>
 </head>
 <body>
-<a class="skip" href="#m4">Skip to the cars</a>
+<!-- The page is written in Romanian, the site's first language. The English copy is in js/i18n.js, under the same
+     data-i18n keys; the RO / EN switch swaps between the two. -->
+<a class="skip" href="#m4" data-i18n="skip">Sari la mașini</a>
 
 <div class="dots" aria-hidden="true"><div class="dots-lens"></div></div>
 <canvas class="stage" aria-hidden="true"></canvas>
@@ -35,116 +37,133 @@
 </div>
 
 <header class="nav">
-  <a class="brand" href="#top" aria-label="pretty-car, back to the top">pretty<i>-</i>car</a>
-  <nav class="nav-links" aria-label="Main">
-    <a href="#m4">Showroom</a>
-    <a href="#sell">Sell your car</a>
-    <a href="#contact">Contact</a>
+  <a class="brand" href="#top" aria-label="pretty-car, înapoi la început" data-i18n-label="brandLabel">pretty<i>-</i>car</a>
+  <nav class="nav-links" aria-label="Principal" data-i18n-label="navMain">
+    <a href="#m4" data-i18n="showroom">Showroom</a>
+    <a href="#sell" data-i18n="navSell">Vinde-ți mașina</a>
+    <a href="#contact" data-i18n="contact">Contact</a>
   </nav>
-  <div class="mode" role="group" aria-label="Showroom lighting">
-    <button type="button" data-mode="night" aria-pressed="true">Night</button>
-    <button type="button" data-mode="day" aria-pressed="false">Day</button>
+  <div class="mode" role="group" aria-label="Lumina din showroom" data-i18n-label="modeLabel">
+    <button type="button" data-mode="night" aria-pressed="true" data-i18n="night">Noapte</button>
+    <button type="button" data-mode="day" aria-pressed="false" data-i18n="day">Zi</button>
   </div>
-  <a class="btn btn-solid nav-cta" href="#contact">Book a viewing</a>
+  <div class="mode lang" role="group" aria-label="Limba" data-i18n-label="langLabel">
+    <button type="button" data-lang="ro" aria-pressed="true" lang="ro" title="Română">RO</button>
+    <button type="button" data-lang="en" aria-pressed="false" lang="en" title="English">EN</button>
+  </div>
+  <a class="btn btn-solid nav-cta" href="#contact" data-i18n="book">Programează o vizionare</a>
 </header>
 
-<nav class="rail" aria-label="Page sections">
-  <a href="#top" data-i="0"><span>Showroom</span></a>
+<nav class="rail" aria-label="Secțiunile paginii" data-i18n-label="railLabel">
+  <a href="#top" data-i="0"><span data-i18n="showroom">Showroom</span></a>
   <a href="#m4" data-i="1"><span>BMW M4</span></a>
   <a href="#targa" data-i="2"><span>Porsche 911</span></a>
   <a href="#urus" data-i="3"><span>Urus Performante</span></a>
-  <a href="#sell" data-i="4"><span>Sell</span></a>
-  <a href="#contact" data-i="5"><span>Contact</span></a>
+  <a href="#sell" data-i="4"><span data-i18n="railSell">Vinde</span></a>
+  <a href="#contact" data-i="5"><span data-i18n="contact">Contact</span></a>
 </nav>
 
 <div class="tag" aria-hidden="true">
   <b class="tag-name"></b>
-  <span class="tag-sub">Price on request</span>
-  <span class="tag-hint">Click to see the car</span>
+  <span class="tag-sub" data-i18n="tagSub">Preț la cerere</span>
+  <span class="tag-hint" data-i18n="tagHint">Apasă ca să vezi mașina</span>
 </div>
+
+<!-- scroll cue: shown on the first screen, and again whenever the visitor pauses; a click goes one chapter on -->
+<button class="cue" type="button" aria-label="Mergi la secțiunea următoare" data-i18n-label="cueLabel">
+  <span class="cue-icon" aria-hidden="true"><i></i></span>
+  <span class="cue-txt cue-mouse" data-i18n="cueMouse">Derulează</span>
+  <span class="cue-txt cue-touch" data-i18n="cueTouch">Glisează în sus</span>
+</button>
+
+<!-- WhatsApp: on display only until CONTACT.whatsapp is filled in (js/main.js); until then it goes to the contact chapter -->
+<a class="wa" data-contact="whatsapp" href="#contact" aria-label="Scrie-ne pe WhatsApp" data-i18n-label="waMsg">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+  <span class="wa-txt" data-i18n="waShort">Scrie-ne pe WhatsApp</span>
+</a>
 
 <main class="story">
   <section class="ch ch-hero" id="top" data-i="0">
     <div class="ch-in">
       <div class="hero-top">
-      <h1 class="display" data-dissolve>Pretty cars,<br>properly traded.</h1>
+      <h1 class="display" data-dissolve data-i18n="heroH">Mașini frumoase,<br>tranzacții corecte.</h1>
       <div class="hero-foot">
-        <p class="lede">We <span class="verb">buy</span> exceptional cars.<br>Every one inspected, documented and ready to drive.</p>
+        <p class="lede"><span data-i18n="lede0"></span><span class="verb">Cumpărăm</span><span data-i18n="lede1"> mașini excepționale.</span><br><span data-i18n="lede2">Fiecare este inspectată, documentată și gata de drum.</span></p>
         <div class="actions">
-          <a class="btn btn-solid" href="#m4">See the cars</a>
-          <a class="btn btn-line" href="#sell">Value my car</a>
+          <a class="btn btn-solid" href="#m4" data-i18n="seeCars">Vezi mașinile</a>
+          <a class="btn btn-line" href="#sell" data-i18n="valueCar">Evaluează-mi mașina</a>
         </div>
       </div>
       </div>
-      <p class="hint">Point at a car to wake it up</p>
+      <p class="hint" data-i18n="hint">Du cursorul pe o mașină ca s-o trezești</p>
     </div>
   </section>
 
   <section class="ch ch-car" id="m4" data-i="1" data-car="0">
     <div class="ch-in">
-      <p class="count">1 of 3 in the showroom</p>
+      <p class="count" data-i18n="count1">1 din 3 în showroom</p>
       <h2 class="display" data-dissolve>BMW M4<br>Competition</h2>
-      <p class="blurb">The M coupé with a carbon bonnet and roof, M Performance aero and red-lit headlights, in Brooklyn grey metallic.</p>
+      <p class="blurb" data-i18n="m4Blurb">Coupé-ul M cu capotă și plafon din carbon, aerodinamică M Performance și faruri cu lumină roșie, în gri Brooklyn metalizat.</p>
       <dl class="specs">
-        <div><dt>Engine</dt><dd>3.0 L twin-turbo six</dd></div>
-        <div><dt>Power</dt><dd>530 PS</dd></div>
-        <div><dt>0–100 km/h</dt><dd>3.5 s</dd></div>
-        <div><dt>Price</dt><dd>On request</dd></div>
+        <div><dt data-i18n="engine">Motor</dt><dd data-i18n="m4Engine">3,0 L L6 biturbo</dd></div>
+        <div><dt data-i18n="power">Putere</dt><dd data-i18n="m4Power">530 CP</dd></div>
+        <div><dt>0–100 km/h</dt><dd data-i18n="m4Sprint">3,5 s</dd></div>
+        <div><dt data-i18n="price">Preț</dt><dd data-i18n="onRequest">La cerere</dd></div>
       </dl>
-      <div class="actions"><a class="btn btn-solid" href="#contact" data-enquire="BMW M4 Competition">Enquire about this car</a></div>
+      <div class="actions"><a class="btn btn-solid" href="#contact" data-enquire="BMW M4 Competition" data-i18n="enquire">Cere detalii despre mașină</a></div>
     </div>
   </section>
 
   <section class="ch ch-car" id="targa" data-i="2" data-car="1">
     <div class="ch-in">
-      <p class="count">2 of 3 in the showroom</p>
+      <p class="count" data-i18n="count2">2 din 3 în showroom</p>
       <h2 class="display" data-dissolve>Porsche 911<br>Targa 4S</h2>
-      <p class="blurb">The 992 Targa, with its signature roll hoop and folding roof, in deep burgundy metallic.</p>
+      <p class="blurb" data-i18n="targaBlurb">Targa din generația 992, cu arcul inconfundabil și plafonul rabatabil, în bordo metalizat închis.</p>
       <dl class="specs">
-        <div><dt>Engine</dt><dd>3.0 L flat-six turbo</dd></div>
-        <div><dt>Power</dt><dd>450 PS</dd></div>
-        <div><dt>0–100 km/h</dt><dd>3.6 s</dd></div>
-        <div><dt>Price</dt><dd>On request</dd></div>
+        <div><dt data-i18n="engine">Motor</dt><dd data-i18n="targaEngine">3,0 L boxer 6 biturbo</dd></div>
+        <div><dt data-i18n="power">Putere</dt><dd data-i18n="targaPower">450 CP</dd></div>
+        <div><dt>0–100 km/h</dt><dd data-i18n="targaSprint">3,6 s</dd></div>
+        <div><dt data-i18n="price">Preț</dt><dd data-i18n="onRequest">La cerere</dd></div>
       </dl>
-      <div class="actions"><a class="btn btn-solid" href="#contact" data-enquire="Porsche 911 Targa 4S">Enquire about this car</a></div>
+      <div class="actions"><a class="btn btn-solid" href="#contact" data-enquire="Porsche 911 Targa 4S" data-i18n="enquire">Cere detalii despre mașină</a></div>
     </div>
   </section>
 
   <section class="ch ch-car" id="urus" data-i="3" data-car="2">
     <div class="ch-in">
-      <p class="count">3 of 3 in the showroom</p>
+      <p class="count" data-i18n="count3">3 din 3 în showroom</p>
       <h2 class="display" data-dissolve>Urus<br>Performante</h2>
-      <p class="blurb">Lamborghini's track-focused super-SUV, in Arancio orange with a carbon-fibre bonnet and black wheels.</p>
+      <p class="blurb" data-i18n="urusBlurb">SUV-ul super-sport al Lamborghini, gândit pentru circuit, în portocaliu Arancio, cu capotă din fibră de carbon și jante negre.</p>
       <dl class="specs">
-        <div><dt>Engine</dt><dd>4.0 L twin-turbo V8</dd></div>
-        <div><dt>Power</dt><dd>666 CV</dd></div>
-        <div><dt>0–100 km/h</dt><dd>3.3 s</dd></div>
-        <div><dt>Price</dt><dd>On request</dd></div>
+        <div><dt data-i18n="engine">Motor</dt><dd data-i18n="urusEngine">4,0 L V8 biturbo</dd></div>
+        <div><dt data-i18n="power">Putere</dt><dd data-i18n="urusPower">666 CP</dd></div>
+        <div><dt>0–100 km/h</dt><dd data-i18n="urusSprint">3,3 s</dd></div>
+        <div><dt data-i18n="price">Preț</dt><dd data-i18n="onRequest">La cerere</dd></div>
       </dl>
-      <div class="actions"><a class="btn btn-solid" href="#contact" data-enquire="Lamborghini Urus Performante">Enquire about this car</a></div>
+      <div class="actions"><a class="btn btn-solid" href="#contact" data-enquire="Lamborghini Urus Performante" data-i18n="enquire">Cere detalii despre mașină</a></div>
     </div>
   </section>
 
   <section class="ch ch-sell" id="sell" data-i="4">
     <div class="ch-in">
-      <h2 class="display" data-dissolve>Selling?<br>We'll buy it.</h2>
+      <h2 class="display" data-dissolve data-i18n="sellH">Vrei să vinzi?<br>Noi cumpărăm.</h2>
       <ol class="steps">
-        <li><b>Send us the car</b><span>A few photos, the mileage and the service history.</span></li>
-        <li><b>Get a written offer</b><span>We inspect it and put a firm number in front of you.</span></li>
-        <li><b>Take the money or trade up</b><span>Accept it outright, or put it towards one of ours.</span></li>
+        <li><b data-i18n="step1">Trimite-ne detaliile</b><span data-i18n="step1d">Câteva poze, kilometrajul și istoricul de service.</span></li>
+        <li><b data-i18n="step2">Primești o ofertă scrisă</b><span data-i18n="step2d">Inspectăm mașina și îți spunem un preț ferm.</span></li>
+        <li><b data-i18n="step3">Iei banii sau faci schimb</b><span data-i18n="step3d">Accepți banii pe loc sau îi folosești pentru una dintre mașinile noastre.</span></li>
       </ol>
-      <div class="actions"><a class="btn btn-solid" href="#contact" data-enquire="Selling my car">Value my car</a></div>
+      <div class="actions"><a class="btn btn-solid" href="#contact" data-enquire="sell" data-i18n="valueCar">Evaluează-mi mașina</a></div>
     </div>
   </section>
 
   <section class="ch ch-contact" id="contact" data-i="5">
     <div class="ch-in">
-      <h2 class="display" data-dissolve>Your next car<br>starts here.</h2>
-      <p class="blurb">Viewings are by appointment. Tell us the car you're after, or the one you're selling, and we'll come back to you.</p>
-      <p class="picked" hidden>About: <b></b></p>
+      <h2 class="display" data-dissolve data-i18n="contactH">Începe aici<br>următoarea ta mașină.</h2>
+      <p class="blurb" data-i18n="contactBlurb">Vizionările se fac doar cu programare. Spune-ne ce mașină cauți sau pe care vrei s-o vinzi și revenim noi la tine.</p>
+      <p class="picked" hidden><span data-i18n="about">Despre:</span> <b></b></p>
       <div class="actions">
-        <a class="btn btn-solid" data-contact="email" href="#contact">Book a viewing</a>
-        <a class="btn btn-line" data-contact="whatsapp" href="#contact">Message us on WhatsApp</a>
+        <a class="btn btn-solid" data-contact="email" href="#contact" data-i18n="book">Programează o vizionare</a>
+        <a class="btn btn-line" data-contact="whatsapp" href="#contact" data-i18n="waMsg">Scrie-ne pe WhatsApp</a>
       </div>
     </div>
   </section>
@@ -153,14 +172,14 @@
 <footer class="foot">
   <div class="foot-in">
     <a class="brand" href="#top">pretty<i>-</i>car</a>
-    <p>Exceptional cars, bought, sold and part-exchanged.</p>
-    <nav aria-label="Footer">
-      <a href="#m4">Showroom</a>
-      <a href="#sell">Sell your car</a>
-      <a href="#contact">Contact</a>
+    <p data-i18n="footLine">Mașini excepționale, cumpărate, vândute și preluate în schimb.</p>
+    <nav aria-label="Subsol" data-i18n-label="footNav">
+      <a href="#m4" data-i18n="showroom">Showroom</a>
+      <a href="#sell" data-i18n="navSell">Vinde-ți mașina</a>
+      <a href="#contact" data-i18n="contact">Contact</a>
     </nav>
-    <small>Specifications are the manufacturers' figures; each car's listing has its own details. © 2026 pretty-car</small>
-    <small class="credits">3D models from Sketchfab, licensed <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener" target="_blank">CC BY 4.0</a>, recoloured and optimised for this site: <a href="https://sketchfab.com/3d-models/bmw-m4-red-eyes-d736f41b4123453bae4df68b7b349087" target="_blank" rel="noopener">BMW M4 Red Eyes</a> by VTDAT23, <a href="https://sketchfab.com/3d-models/2021-porsche-911-targa-4s-616ebc4356c74a3b8554c396eb3bd34c" target="_blank" rel="noopener">2021 Porsche 911 Targa 4S</a> by DisneyCars, <a href="https://sketchfab.com/3d-models/2023-lamborghini-urus-performante-cfa6d080a50745a98774fbb582892766" target="_blank" rel="noopener">2023 Lamborghini Urus Performante</a> by Ddiaz Design.</small>
+    <small data-i18n="footNote">Specificațiile sunt cifrele oficiale ale producătorilor; fiecare anunț are propriile detalii. © 2026 pretty-car</small>
+    <small class="credits" data-i18n="credits">Modele 3D de pe Sketchfab, sub licența <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener" target="_blank">CC BY 4.0</a>, recolorate și optimizate pentru acest site: <a href="https://sketchfab.com/3d-models/bmw-m4-red-eyes-d736f41b4123453bae4df68b7b349087" target="_blank" rel="noopener">BMW M4 Red Eyes</a> de VTDAT23, <a href="https://sketchfab.com/3d-models/2021-porsche-911-targa-4s-616ebc4356c74a3b8554c396eb3bd34c" target="_blank" rel="noopener">2021 Porsche 911 Targa 4S</a> de DisneyCars, <a href="https://sketchfab.com/3d-models/2023-lamborghini-urus-performante-cfa6d080a50745a98774fbb582892766" target="_blank" rel="noopener">2023 Lamborghini Urus Performante</a> de Ddiaz Design.</small>
   </div>
 </footer>
 

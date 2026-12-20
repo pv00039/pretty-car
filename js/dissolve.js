@@ -61,8 +61,11 @@ export function dissolve(el, d, dir = 1) {
   }
 }
 
-/* Swap one word for another: the old one evaporates, the new one condenses in its place. */
+/* Swap one word for another: the old one evaporates, the new one condenses in its place.
+   words is a list, or a function returning one (so the language can change); refresh() shows the current word of
+   the current list at once. */
 export function cycleWords(el, words, every = 2600) {
+  const list = typeof words === 'function' ? words : () => words;
   let i = 0, raf = 0;
   const tween = (from, to, dir, ms) => new Promise(res => {
     const t0 = performance.now();
@@ -75,14 +78,17 @@ export function cycleWords(el, words, every = 2600) {
   });
   const next = async () => {
     await tween(0, 1, 1, 520);
-    i = (i + 1) % words.length;
-    el.textContent = words[i]; el._chars = null;
+    i = (i + 1) % list().length;
+    el.textContent = list()[i]; el._chars = null;
     split(el); dissolve(el, 1, -1);
     await tween(1, 0, -1, 620);
     timer = setTimeout(next, every);
   };
   let timer = setTimeout(next, every);
-  return () => { clearTimeout(timer); cancelAnimationFrame(raf); };
+  return {
+    stop() { clearTimeout(timer); cancelAnimationFrame(raf); },
+    refresh() { const w = list(); el.textContent = w[i % w.length]; el._chars = null; split(el); el._d = -1; dissolve(el, 0, 1); },
+  };
 }
 
 /* Figures that tick through random glyphs before landing (used on spec values as a car arrives). */

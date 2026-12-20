@@ -1,5 +1,6 @@
 import { createShowroom, CARS } from './showroom.js';
 import { split, cycleWords, scramble } from './dissolve.js';
+import { EN, TEXT } from './i18n.js';
 
 /* Contact details: fill these in and the two buttons in the last chapter start working. */
 const CONTACT = {
@@ -33,8 +34,16 @@ const show = createShowroom(document.querySelector('.stage'), {
 });
 window.__show = show;   // handy for tuning in the console
 
+// ---------- Language: Romanian first (the page as written), English from i18n.js. ?lang=en|ro picks one; a choice
+// made with the RO / EN switch holds for the rest of the visit, and a new visit starts in Romanian again.
+const RO = { title: document.title, desc: document.querySelector('meta[name="description"]').content };
+document.querySelectorAll('[data-i18n]').forEach(el => { RO[el.dataset.i18n] ??= el.innerHTML; });
+document.querySelectorAll('[data-i18n-label]').forEach(el => { RO[el.dataset.i18nLabel] ??= el.getAttribute('aria-label'); });
+let lang = 'ro';
+const T = () => TEXT[lang];
+
 // ---------- Theme
-const modeBtns = [...document.querySelectorAll('.mode button')];
+const modeBtns = [...document.querySelectorAll('.mode button[data-mode]')];
 function setMode(mode, instant) {
   const day = mode === 'day';
   root.classList.toggle('theme-day', day); root.classList.toggle('theme-night', !day);
@@ -149,13 +158,17 @@ function chapterD(i, f) {
 let introStart = RM ? 0 : -1;
 setTimeout(() => { if (introStart < 0) introStart = performance.now(); }, 9000);   // never leave the hero blank
 const verb = document.querySelector('.verb');
-split(verb);
+let verbCycle = null;
+function setVerb() {
+  if (verbCycle) return verbCycle.refresh();
+  verb.textContent = T().verbs[0]; verb._chars = null; split(verb);
+}
 
 show.ready.then(() => {
-  veil.classList.add('is-done');
+  veil.classList.add('is-done'); document.body.classList.add('is-ready');
   setTimeout(() => {
     show.intro(); introStart = performance.now();
-    if (!RM) cycleWords(verb, ['buy', 'sell', 'part-exchange', 'source'], 2300);
+    if (!RM) verbCycle = cycleWords(verb, () => T().verbs, 2300);
   }, 350);
 });
 
@@ -173,30 +186,73 @@ addEventListener('click', (e) => {
 });
 
 // ---------- Enquiries carry the car's name to the contact buttons
+// (the floating WhatsApp button is one of the [data-contact] links: until a number is set it opens the contact chapter)
 const picked = document.querySelector('.picked');
-let subject = 'Viewing request';
+let enquiry = '';   // '' = a plain viewing request, 'sell', or a car's name
 function wireContact() {
+  const t = T(), subject = !enquiry ? t.subject : enquiry === 'sell' ? t.sell : t.about(enquiry);
+  if (enquiry) picked.querySelector('b').textContent = enquiry === 'sell' ? t.sell : enquiry;
   document.querySelectorAll('[data-contact]').forEach(a => {
     if (a.dataset.contact === 'email' && CONTACT.email) a.href = `mailto:${CONTACT.email}?subject=${encodeURIComponent(subject)}`;
-    if (a.dataset.contact === 'whatsapp' && CONTACT.whatsapp) { a.href = `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(`Hello pretty-car, ${subject.toLowerCase()}.`)}`; a.target = '_blank'; a.rel = 'noopener'; }
+    if (a.dataset.contact === 'whatsapp' && CONTACT.whatsapp) { a.href = `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(t.hello(subject))}`; a.target = '_blank'; a.rel = 'noopener'; }
   });
 }
 document.querySelectorAll('[data-enquire]').forEach(a => a.addEventListener('click', () => {
-  const what = a.dataset.enquire;
-  subject = what === 'Selling my car' ? 'Selling my car' : `Enquiry about the ${what}`;
-  picked.hidden = false; picked.querySelector('b').textContent = what;
+  enquiry = a.dataset.enquire;
+  picked.hidden = false;
   wireContact();
 }));
-wireContact();
+
+// ---------- Switching language
+const langBtns = [...document.querySelectorAll('.lang button')];
+function setLang(next) {
+  lang = next === 'en' ? 'en' : 'ro';
+  const S = lang === 'en' ? EN : RO, txt = (k) => S[k] ?? RO[k];
+  root.lang = lang;
+  document.title = txt('title');
+  document.querySelector('meta[name="description"]').content = txt('desc');
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const html = txt(el.dataset.i18n);
+    if (html == null || el.innerHTML === html) return;
+    el.innerHTML = html;
+    if (el.matches('[data-dissolve]')) { el._chars = null; split(el); }
+    if (el.dataset.final) { cancelAnimationFrame(el._sr); delete el.dataset.final; }   // spec figures re-scramble to the new text
+  });
+  document.querySelectorAll('[data-i18n-label]').forEach(el => { const v = txt(el.dataset.i18nLabel); if (v) el.setAttribute('aria-label', v); });
+  langBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  // the headings were rebuilt, so the words the scroll moves are new
+  chapters.forEach(c => { c.parts = partsOf(c.inner); c.key = ''; });
+  setVerb();
+  wireContact();
+  if (tagName && hoverIdx >= 0) tagName.textContent = CAR_NAMES[hoverIdx];
+  measure();
+  try { sessionStorage.setItem('pc.lang', lang); } catch {}
+}
+langBtns.forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
 
 // ---------- Tag that follows a hovered car
 const tag = document.querySelector('.tag'), tagName = tag.querySelector('.tag-name');
+
+// ---------- Scroll cue: on the first screen once the cars are in, and again whenever the visitor stops for a few
+// seconds anywhere before the last chapter; it hides the moment they scroll. A click takes them one chapter on.
+const cue = document.querySelector('.cue');
+let cueOn = false, cueNext = 1;
+cue.addEventListener('click', () => {
+  const s = sections[Math.min(sections.length - 1, cueNext)];
+  if (s) s.scrollIntoView({ behavior: RM ? 'auto' : 'smooth' });
+});
 
 // ---------- Loop
 const paints = CARS.map(c => c.paint);
 let lastY = scrollY, vel = 0, lastV = 99, curAccent = '', railOn = -1, last = performance.now();
 measure();
 addEventListener('resize', measure);
+{
+  const q = qs.get('lang'); let saved = null;
+  try { saved = sessionStorage.getItem('pc.lang'); } catch {}
+  const want = q || saved || 'ro';
+  if (want === 'en') setLang('en'); else { root.lang = 'ro'; setVerb(); wireContact(); }
+}
 new ResizeObserver(measure).observe(document.querySelector('.story'));
 
 function loop(now) {
@@ -223,6 +279,10 @@ function loop(now) {
   show.setFocus(focus);
 
   const ri = Math.max(0, Math.min(railLinks.length - 1, Math.round(f)));
+  const lastCh = sections.length - 1, idle = now - lastScroll;
+  const wantCue = intro >= 1 && f < lastCh - 0.5 && (y < 8 ? idle > 200 : idle > 2600);
+  if (wantCue !== cueOn) { cue.classList.toggle('is-on', wantCue); cueOn = wantCue; }
+  cueNext = Math.min(lastCh, Math.floor(f + 0.5) + 1);
   if (ri !== railOn) { railLinks.forEach((a, k) => { a.classList.toggle('is-on', k === ri); if (k === ri) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); }); railOn = ri; }
 
   // hover: accent, cursor, tag
