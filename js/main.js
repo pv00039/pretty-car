@@ -6,8 +6,8 @@ const CONTACT = {
   email: '',        // e.g. 'sales@your-domain.com'
   whatsapp: '',     // international number, digits only, e.g. '447700900123'
 };
-const CAR_NAMES = ['BMW X6 M Competition', 'Porsche 911 Targa 4S', 'Lamborghini Urus Performante'];
-const CAR_ANCHORS = ['#x6', '#targa', '#urus'];
+const CAR_NAMES = ['BMW X5 M Competition', 'Porsche 911 Targa 4S', 'Lamborghini Urus Performante'];
+const CAR_ANCHORS = ['#x5', '#targa', '#urus'];
 
 const root = document.documentElement;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;

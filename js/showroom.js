@@ -20,8 +20,8 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
    `lampMat` names the headlight material, used to place the headlight glows. `lamps` is the fallback position,
    as fractions of width / height / length from the car's centre. */
 export const CARS = [
-  { id: 'x6', file: 'assets/models/bmw.glb', length: 4.94, width: 2.02, height: 1.70, paint: '#3ec24b',
-    x: -4.1, z: 0, yawFix: 0, paintMat: /^Material$/, lampMat: /^Material\.003$/, tint: { 'Material.007': '#17181b' }, lamps: { x: 0.33, y: 0.47, z: 0.485 } },
+  { id: 'x5', file: 'assets/models/bmw-x5.glb', length: 4.94, width: 2.02, height: 1.75, paint: '#3ec24b',
+    x: -4.1, z: 0, yawFix: 0, paintMat: /^Marina_Bay_Blue_Metallic$/, lampMat: /^HeadLights_Glass$/, lamps: { x: 0.33, y: 0.47, z: 0.485 } },
   { id: '911', file: 'assets/models/porsche.glb', length: 4.52, width: 1.85, height: 1.30, paint: '#8a1838', body: '#4d0a19',
     x: 0, z: 0.55, yawFix: 0, paintMat: /PAINT_COLOR/, lampMat: /^LIGHTS/, lamps: { x: 0.34, y: 0.52, z: 0.46 } },
   { id: 'urus', file: 'assets/models/urus.glb', length: 5.14, width: 2.02, height: 1.64, paint: '#ff6a14',
@@ -221,20 +221,21 @@ export function createShowroom(canvas, opts = {}) {
     scene.add(car.hitHold);
   });
 
+  // measured from the vertices themselves: compressed models can carry stored part boxes that are too big
   function fit(car, root) {
     const c = car.cfg;
     root.rotation.y = THREE.MathUtils.degToRad(c.yawFix || 0);
     root.updateMatrixWorld(true);
-    let box = new THREE.Box3().setFromObject(root);
+    let box = new THREE.Box3().setFromObject(root, true);
     const size = box.getSize(new THREE.Vector3());
-    if (size.x > size.z * 1.15 && !c.yawFix) { root.rotation.y = Math.PI / 2; root.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(root); box.getSize(size); }
+    if (size.x > size.z * 1.15 && !c.yawFix) { root.rotation.y = Math.PI / 2; root.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(root, true); box.getSize(size); }
     const s = c.length / size.z;
     root.scale.setScalar(s); root.updateMatrixWorld(true);
-    box = new THREE.Box3().setFromObject(root);
+    box = new THREE.Box3().setFromObject(root, true);
     const ctr = box.getCenter(new THREE.Vector3());
     root.position.x -= ctr.x; root.position.z -= ctr.z; root.position.y -= box.min.y;
     root.updateMatrixWorld(true);
-    box.setFromObject(root); box.getSize(car.dims);
+    box.setFromObject(root, true); box.getSize(car.dims);
   }
 
   function setupCar(car, root) {
