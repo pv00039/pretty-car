@@ -20,30 +20,36 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
    `lampMat` names the headlight material, used to place the headlight glows. `lamps` is the fallback position,
    as fractions of width / height / length from the car's centre. */
 export const CARS = [
-  { id: 'x5', file: 'assets/models/bmw-x5.glb', length: 4.94, width: 2.02, height: 1.75, paint: '#8e9399', body: '#8a8d90',
-    x: -4.1, z: 0, yawFix: 0, paintMat: /^Marina_Bay_Blue_Metallic$/, lampMat: /^HeadLights_Glass$/, lamps: { x: 0.33, y: 0.47, z: 0.485 } },
+  { id: 'm4', file: 'assets/models/bmw-m4.glb', length: 4.79, width: 1.89, height: 1.39, paint: '#8e9399', body: '#8a8d90',
+    x: -4.1, z: 0, yawFix: 0, paintMat: /^Carboncolor$/, lampMat: /^EXT_HL_GLASS$/, lamps: { x: 0.33, y: 0.47, z: 0.485 } },
   { id: '911', file: 'assets/models/porsche.glb', length: 4.52, width: 1.85, height: 1.30, paint: '#8a1838', body: '#4d0a19',
     x: 0, z: 0.55, yawFix: 0, paintMat: /PAINT_COLOR/, lampMat: /^LIGHTS/, lamps: { x: 0.34, y: 0.52, z: 0.46 } },
   { id: 'urus', file: 'assets/models/urus.glb', length: 5.14, width: 2.02, height: 1.64, paint: '#ff6a14',
     x: 4.1, z: 0, yawFix: 0, paintMat: /Paint_Material/, lampMat: /LightEmissiveA/, lamps: { x: 0.36, y: 0.5, z: 0.48 } },
 ];
 // Each car is aimed at the opening camera, then turned the same amount to its right, so all three read alike:
-// nose toward the viewer's right, right-hand flank on show. A hovered car slowly swings round to watch you.
+// nose toward the viewer's right, right-hand flank on show. A hovered car turns a little to look at you.
 const AIM = new THREE.Vector2(0, 14);
 const PARK_TURN = 0.4;
-// How a car reacts: heavy and unhurried. Every motion is a damped spring that starts from rest, so nothing snaps.
+// How a car reacts: small, heavy and unhurried. Every motion is a critically damped spring, so nothing snaps or
+// overshoots, and every motion is bounded: a car can only ever turn within YAW_RANGE of its parked angle and edge
+// CREEP metres forward, so the cars can't reach each other whatever the pointer does (checked by `clearance`).
 const REACT = {
   wakeIn: 2.6, wakeOut: 1.7,   // how fast the car wakes (lights, glow) and goes back to sleep
-  turn: 1.7, turnDamp: 0.8,    // the swing round: low frequency = slow and heavy; damping < 1 = a slight settle
-  look: 1.6, lookMax: 0.42,    // while you hover, the nose follows the pointer this much (radians, either way)
-  hold: 0.6,                   // after the pointer leaves, it keeps watching that long before turning away
-  creep: 0.24,                 // it edges this far towards you (metres)
+  turn: 1.5,                   // how fast it turns: low = slow and heavy
+  face: 0.2,                   // hovered, its nose comes round this much towards you (radians)
+  look: 0.5, lookMax: 0.08,    // and follows the pointer, by at most this much either way
+  focus: 0.3,                  // in its own chapter it turns this much towards the camera
+  hold: 0.6,                   // after the pointer leaves, it keeps watching that long before turning back
+  creep: 0.12,                 // it edges this far towards you (metres)
   stance: 0.006,               // and lowers its nose this much (radians), like something about to move
-  lean: 0.012,                 // body roll out of the turn, at most (radians)
-  dwell: 3.2, spin: 12,        // hold the pointer on a car this long and it turns a full circle, over this long,
-  stepOut: 2.9,                // first rolling this far forward out of the line-up so it clears its neighbours
+  lean: 0.008,                 // body roll out of the turn, at most (radians)
 };
+// the only angles a car can take, relative to parked (radians): -0.3 = turned towards you, never further
+const YAW_RANGE = [-Math.max(REACT.face + REACT.lookMax, REACT.focus), 0];
 const parkYaw = (c) => Math.atan2(AIM.x - c.x, AIM.y - c.z) + PARK_TURN;
+// a car edges forward along its line of sight to the opening camera
+const creepDir = (c) => new THREE.Vector2(AIM.x - c.x, AIM.y - c.z).normalize();
 
 const THEMES = {
   night: { base: '#000000', reflBg: '#000000', reflMin: 0.3, fres: 2.2, env: 0.95, key: 0.9, fill: 0.15,
@@ -208,7 +214,7 @@ export function createShowroom(canvas, opts = {}) {
     cfg: c, i, group: new THREE.Group(), pivot: new THREE.Group(), hit: null, mats: [], lamps: [],
     dims: new THREE.Vector3(c.width, c.height, c.length),
     e: 0, eV: 0, yaw: parkYaw(c), yawV: 0, creep: 0, creepV: 0, stance: 0, stanceV: 0,
-    seen: -1e9, since: -1, spin: -1, spun: false, light: 0, beam: 0, dim: 0, wasOn: false, hitHold: null,
+    seen: -1e9, light: 0, beam: 0, dim: 0, wasOn: false, hitHold: null,
   }));
   cars.forEach(car => {
     car.group.position.set(car.cfg.x, 0, car.cfg.z);
@@ -259,9 +265,14 @@ export function createShowroom(canvas, opts = {}) {
         const tint = car.cfg.tint?.[p.name];   // parts recoloured to match the listing, e.g. black wheels
         if (tint) { p.color.set(tint); p.map = null; p.metalness = 0.6; p.roughness = 0.3; }
         if (p.transmission > 0 || /glass|window/i.test(p.name)) {
-          // glass: plain see-through instead of refraction, which would cost a whole extra render of the scene
+          // glass: plain see-through instead of refraction, which would cost a whole extra render of the scene.
+          // Refracting glass ignores its texture's alpha, plain see-through glass doesn't: the 911's has none over
+          // the Targa's rear window, which vanished, so that texture goes. See-through glass also fades its
+          // reflections, so they're strengthened: over a dark cabin, glass without them reads as a hole
+          if (p.transmission > 0) p.map = null;
           p.transmission = 0; p.transparent = true; p.depthWrite = false;
           p.opacity = Math.min(p.opacity, 0.55); p.roughness = 0.02; p.metalness = 0;
+          p.userData.env = 2.4;
         }
         if (p.emissive && p.emissive.getHSL({}).l > 0.01) p.userData.glow = p.emissiveIntensity;   // lamps that light up with the car
         p.userData.base = p.color ? p.color.clone() : null;
@@ -508,13 +519,12 @@ export function createShowroom(canvas, opts = {}) {
     // the camera moves under a resting pointer, so look again what's beneath it
     if (pointerIn) { const c = pick(lastCx, lastCy, true); if (c !== hovered) { hovered = c; opts.onHover?.(c ? c.i : -1); } }
 
-    // cars: a slow, heavy reaction. The car wakes, lowers its nose, edges forward and swings round to watch
+    // cars: a small, slow reaction. The car wakes, lowers its nose, edges forward and turns a little to watch
     // the pointer, then holds your gaze a moment after you leave before turning back. All springs, no snaps.
     const introT = introStart < 0 ? -1 : time - introStart;
     let maxE = 0, maxI = -1;
     cars.forEach(car => {
-      if (hovered === car) { if (car.since < 0) car.since = time; car.seen = time; }
-      else if (time - car.seen > REACT.hold) { car.since = -1; car.spun = false; }
+      if (hovered === car) car.seen = time;
       car.engaged = time - car.seen < REACT.hold;
       const wakeT = car.engaged || focusIdx === car.i ? 1 : 0;
       spring(car, 'e', wakeT, wakeT > car.e ? REACT.wakeIn : REACT.wakeOut, 1, dt);
@@ -529,33 +539,26 @@ export function createShowroom(canvas, opts = {}) {
         dropRipple(_p.x, _p.z, true);
       }
       car.wasOn = on;
-      // a long hover earns a slow full turn to its left: it rolls forward out of the line, turns a full circle and
-      // backs into its place facing you. Not in a car's own chapter, where the camera is too close for it.
-      if (car.since >= 0 && !car.spun && car.spin < 0 && focusIdx < 0 && time - car.since > REACT.dwell && !opts.reducedMotion) { car.spin = 0; car.spun = true; }
-      let spinOff = 0;
-      if (car.spin >= 0) {
-        car.spin += dt / REACT.spin;
-        if (car.spin >= 1) { car.spin = -1; car.yaw -= Math.PI * 2; }
-        else spinOff = (1 - Math.cos(Math.PI * car.spin)) * Math.PI;   // eases in and out, never faster than ~47°/s
-      }
-      // where it points: parked; turned towards the camera in its own chapter; or facing you and following
-      // the pointer while you hover
+      // where it points: parked; turned a little towards the camera in its own chapter; or turned towards you
+      // and following the pointer a touch while you hover. Always within YAW_RANGE of parked.
       let target = park;
       const dx = camera.position.x - c.x, dz = camera.position.z - c.z;
       if (car.engaged) {
         _p.set(c.x, car.dims.y * 0.5, c.z).project(camera);
-        const quiet = car.spin >= 0 ? 1 - Math.sin(Math.PI * car.spin) : 1;
-        target = Math.atan2(dx, dz) + THREE.MathUtils.clamp((mouseT.x - _p.x) * REACT.look, -REACT.lookMax, REACT.lookMax) * quiet;
-      } else if (focusIdx === car.i) target = park - PARK_TURN * 0.75;
-      spring(car, 'yaw', target + spinOff, REACT.turn, REACT.turnDamp, dt);
+        target = park - REACT.face + THREE.MathUtils.clamp((mouseT.x - _p.x) * REACT.look, -REACT.lookMax, REACT.lookMax);
+      } else if (focusIdx === car.i) target = park - REACT.focus;
+      spring(car, 'yaw', target, REACT.turn, 1, dt);
+      const yLo = park + YAW_RANGE[0], yHi = park + YAW_RANGE[1];
+      if (car.yaw < yLo) { car.yaw = yLo; car.yawV = Math.max(0, car.yawV); }
+      if (car.yaw > yHi) { car.yaw = yHi; car.yawV = Math.min(0, car.yawV); }
       car.group.rotation.y = car.yaw;
       // it edges towards you and settles into a stance
       spring(car, 'creep', car.engaged ? 1 : 0, 1.5, 1, dt);
+      car.creep = THREE.MathUtils.clamp(car.creep, 0, 1);
       spring(car, 'stance', car.e, 2.2, 1, dt);
       const dl = Math.hypot(dx, dz) || 1;
-      const out = car.spin >= 0 ? THREE.MathUtils.smoothstep(car.spin, 0, 0.24) * (1 - THREE.MathUtils.smoothstep(car.spin, 0.76, 1)) : 0;
-      const fwd = REACT.creep * car.creep + REACT.stepOut * out;
-      car.group.position.set(c.x + dx / dl * fwd, 0, c.z + dz / dl * fwd);
+      const cd = car.creepDir || (car.creepDir = creepDir(c)), fwd = REACT.creep * car.creep;
+      car.group.position.set(c.x + cd.x * fwd, 0, c.z + cd.y * fwd);
       const pitch = REACT.stance * car.stance, axle = car.dims.z * 0.3;
       car.pivot.rotation.set(pitch, 0, THREE.MathUtils.clamp(car.yawV * 0.02, -REACT.lean, REACT.lean));
       car.pivot.position.y = -axle * Math.sin(pitch);   // the rear wheels stay down, the nose dips
@@ -581,7 +584,7 @@ export function createShowroom(canvas, opts = {}) {
       const dimK = 1 - car.dim * lerp(THEMES.night.dim, THEMES.day.dim, themeT);
       car.mats.forEach(m => {
         if (m.userData.base) m.color.copy(m.userData.base).multiplyScalar(dimK);
-        m.envMapIntensity = dimK;
+        m.envMapIntensity = dimK * (m.userData.env || 1);
         if (m.userData.glow != null) m.emissiveIntensity = m.userData.glow * (0.3 + 0.9 * car.light) * dimK * dimK;   // the model's own lamps wake with it
       });
       // floor uniforms
@@ -592,6 +595,65 @@ export function createShowroom(canvas, opts = {}) {
     scene.updateMatrixWorld();
     renderReflection();
     renderer.render(scene, camera);
+  }
+
+  // ---------- Clearance check (debug): every car's real outline on the floor, from its vertices, tried against its
+  // neighbours at every angle and forward position the limits above allow. Returns the smallest gap in metres.
+  function footprint(car) {
+    if (car.hull) return car.hull;
+    car.group.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(car.group.matrixWorld).invert(), M = new THREE.Matrix4(), v = new THREE.Vector3(), pts = [];
+    car.pivot.traverse(o => {
+      if (!o.isMesh || !o.geometry.attributes.position) return;
+      M.multiplyMatrices(inv, o.matrixWorld);
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(M); pts.push([v.x, v.z]); }
+    });
+    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], hi = [];
+    for (const p of pts) { while (lo.length > 1 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (hi.length > 1 && cross(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    return (car.hull = lo.slice(0, -1).concat(hi.slice(0, -1)));
+  }
+  function place(hull, yaw, x, z) {
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    return hull.map(([px, pz]) => [px * c + pz * s + x, -px * s + pz * c + z]);
+  }
+  function gap(A, B) {   // distance between two convex outlines; negative when they overlap
+    let sep = -Infinity;
+    for (const [P, Q] of [[A, B], [B, A]]) for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length], nx = b[1] - a[1], nz = a[0] - b[0], l = Math.hypot(nx, nz) || 1;
+      let mn = Infinity; for (const q of Q) mn = Math.min(mn, ((q[0] - a[0]) * nx + (q[1] - a[1]) * nz) / l);
+      sep = Math.max(sep, mn);
+    }
+    if (sep <= 0) return sep;
+    let d = Infinity;
+    const seg = (p, a, b) => { const ex = b[0] - a[0], ez = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ez) / (ex * ex + ez * ez || 1))); return Math.hypot(p[0] - a[0] - ex * t, p[1] - a[1] - ez * t); };
+    for (const [P, Q] of [[A, B], [B, A]]) for (const p of P) for (let i = 0; i < Q.length; i++) d = Math.min(d, seg(p, Q[i], Q[(i + 1) % Q.length]));
+    return d;
+  }
+  function poses(car, steps = 16) {
+    const c = car.cfg, park = parkYaw(c), cd = creepDir(c), out = [];
+    for (let i = 0; i <= steps; i++) for (const k of [0, 0.5, 1]) {
+      const yaw = park + YAW_RANGE[0] + (YAW_RANGE[1] - YAW_RANGE[0]) * i / steps, f = REACT.creep * k;
+      out.push({ yaw, x: c.x + cd.x * f, z: c.z + cd.y * f });
+    }
+    return out;
+  }
+  function clearance() {
+    let min = Infinity, worst = null;
+    for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++) {
+      const PA = poses(cars[a]).map(p => ({ p, h: place(footprint(cars[a]), p.yaw, p.x, p.z) }));
+      const PB = poses(cars[b]).map(p => ({ p, h: place(footprint(cars[b]), p.yaw, p.x, p.z) }));
+      for (const A of PA) for (const B of PB) { const g = gap(A.h, B.h); if (g < min) { min = g; worst = { a: cars[a].cfg.id, b: cars[b].cfg.id, yawA: +(A.p.yaw - parkYaw(cars[a].cfg)).toFixed(3), yawB: +(B.p.yaw - parkYaw(cars[b].cfg)).toFixed(3) }; } }
+    }
+    let live = Infinity;   // and the gap right now, with the cars where they are
+    for (let a = 0; a < cars.length; a++) for (let b = a + 1; b < cars.length; b++) {
+      const A = cars[a], B = cars[b];
+      live = Math.min(live, gap(place(footprint(A), A.group.rotation.y, A.group.position.x, A.group.position.z), place(footprint(B), B.group.rotation.y, B.group.position.x, B.group.position.z)));
+    }
+    return { min: +min.toFixed(3), worst, live: +live.toFixed(3) };
   }
 
   function hoverAnchor() {
@@ -609,7 +671,7 @@ export function createShowroom(canvas, opts = {}) {
     hovered: () => (hovered ? hovered.i : -1),
     realModels: () => cars.map(c => !!c.real),
     quality: () => ({ gfx, igpu, aa: AA, dpr, max: DPR_MAX, refl: REFL_SCALE }),
-    debug: { scene, camera, cars, renderer },
+    debug: { scene, camera, cars, renderer, clearance },
   };
 }
 
