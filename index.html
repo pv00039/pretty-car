@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" class="theme-night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>pretty-car | exceptional cars, bought and sold</title>
+<meta name="description" content="pretty-car buys, sells and part-exchanges exceptional cars. Every car is inspected, documented and ready to drive. Viewings by appointment.">
+<meta name="theme-color" content="#000000">
+<!-- kept out of search results until the contact details and prices are real; delete this line to allow indexing -->
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@600;700;800&family=Saira:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+  // lighting mood before first paint: ?theme=day|night, else the visitor's last choice, else night
+  (() => { const q = new URLSearchParams(location.search).get('theme'); let t = q || localStorage.getItem('pc.theme') || 'night';
+    document.documentElement.className = 'theme-' + (t === 'day' ? 'day' : 'night'); })();
+</script>
+<link rel="stylesheet" href="css/site.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/" } }
+</script>
+</head>
+<body>
+<a class="skip" href="#x6">Skip to the cars</a>
+
+<div class="dots" aria-hidden="true"><div class="dots-lens"></div></div>
+<canvas class="stage" aria-hidden="true"></canvas>
+
+<div class="veil" aria-hidden="true">
+  <span class="veil-brand">pretty<i>-</i>car</span>
+  <span class="veil-bar"><i></i></span>
+</div>
+
+<header class="nav">
+  <a class="brand" href="#top" aria-label="pretty-car, back to the top">pretty<i>-</i>car</a>
+  <nav class="nav-links" aria-label="Main">
+    <a href="#x6">Showroom</a>
+    <a href="#sell">Sell your car</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <div class="mode" role="group" aria-label="Showroom lighting">
+    <button type="button" data-mode="night" aria-pressed="true">Night</button>
+    <button type="button" data-mode="day" aria-pressed="false">Day</button>
+  </div>
+  <a class="btn btn-solid nav-cta" href="#contact">Book a viewing</a>
+</header>
+
+<nav class="rail" aria-label="Page sections">
+  <a href="#top" data-i="0"><span>Showroom</span></a>
+  <a href="#x6" data-i="1"><span>BMW X6 M</span></a>
+  <a href="#gts" data-i="2"><span>Porsche 911</span></a>
+  <a href="#urus" data-i="3"><span>Urus SE</span></a>
+  <a href="#sell" data-i="4"><span>Sell</span></a>
+  <a href="#contact" data-i="5"><span>Contact</span></a>
+</nav>
+
+<div class="tag" aria-hidden="true">
+  <b class="tag-name"></b>
+  <span class="tag-sub">Price on request</span>
+  <span class="tag-hint">Click to see the car</span>
+</div>
+
+<main class="story">
+  <section class="ch ch-hero" id="top" data-i="0">
+    <div class="ch-in">
+      <div class="hero-top">
+      <h1 class="display" data-dissolve>Pretty cars,<br>properly traded.</h1>
+      <div class="hero-foot">
+        <p class="lede">We <span class="verb">buy</span> exceptional cars.<br>Every one inspected, documented and ready to drive.</p>
+        <div class="actions">
+          <a class="btn btn-solid" href="#x6">See the cars</a>
+          <a class="btn btn-line" href="#sell">Value my car</a>
+        </div>
+      </div>
+      </div>
+      <p class="hint">Point at a car to wake it up</p>
+    </div>
+  </section>
+
+  <section class="ch ch-car" id="x6" data-i="1" data-car="0">
+    <div class="ch-in">
+      <p class="count">1 of 3 in the showroom</p>
+      <h2 class="display" data-dissolve>BMW X6 M<br>Competition</h2>
+      <p class="blurb">The coupé-SUV with a twin-turbo V8, finished in Java green with black trim and gloss black wheels.</p>
+      <dl class="specs">
+        <div><dt>Engine</dt><dd>4.4 L V8</dd></div>
+        <div><dt>Power</dt><dd>625 PS</dd></div>
+        <div><dt>0–100 km/h</dt><dd>3.9 s</dd></div>
+        <div><dt>Price</dt><dd>On request</dd></div>
+      </dl>
+      <div class="actions"><a class="btn btn-solid" href="#contact" data-enquire="BMW X6 M Competition">Enquire about this car</a></div>
+    </div>
+  </section>
+
+  <section class="ch ch-car" id="gts" data-i="2" data-car="1">
+    <div class="ch-in">
+      <p class="count">2 of 3 in the showroom</p>
+      <h2 class="display" data-dissolve>Porsche 911<br>Carrera GTS</h2>
+      <p class="blurb">The 992 coupé in deep burgundy metallic, on matching wheels with yellow calipers.</p>
+      <dl class="specs">
+        <div><dt>Engine</dt><dd>3.6 L flat-six hybrid</dd></div>
+        <div><dt>Power</dt><dd>541 PS</dd></div>
+        <div><dt>0–100 km/h</dt><dd>3.0 s</dd></div>
+        <div><dt>Price</dt><dd>On request</dd></div>
+      </dl>
+      <div class="actions"><a class="btn btn-solid" href="#contact" data-enquire="Porsche 911 Carrera GTS">Enquire about this car</a></div>
+    </div>
+  </section>
+
+  <section class="ch ch-car" id="urus" data-i="3" data-car="2">
+    <div class="ch-in">
+      <p class="count">3 of 3 in the showroom</p>
+      <h2 class="display" data-dissolve>Lamborghini<br>Urus SE</h2>
+      <p class="blurb">The 2027 plug-in hybrid super-SUV in Arancio orange, on gloss black wheels.</p>
+      <dl class="specs">
+        <div><dt>Engine</dt><dd>4.0 L V8 plug-in hybrid</dd></div>
+        <div><dt>Power</dt><dd>800 CV</dd></div>
+        <div><dt>0–100 km/h</dt><dd>3.4 s</dd></div>
+        <div><dt>Price</dt><dd>On request</dd></div>
+      </dl>
+      <div class="actions"><a class="btn btn-solid" href="#contact" data-enquire="Lamborghini Urus SE">Enquire about this car</a></div>
+    </div>
+  </section>
+
+  <section class="ch ch-sell" id="sell" data-i="4">
+    <div class="ch-in">
+      <h2 class="display" data-dissolve>Selling?<br>We'll buy it.</h2>
+      <ol class="steps">
+        <li><b>Send us the car</b><span>A few photos, the mileage and the service history.</span></li>
+        <li><b>Get a written offer</b><span>We inspect it and put a firm number in front of you.</span></li>
+        <li><b>Take the money or trade up</b><span>Accept it outright, or put it towards one of ours.</span></li>
+      </ol>
+      <div class="actions"><a class="btn btn-solid" href="#contact" data-enquire="Selling my car">Value my car</a></div>
+    </div>
+  </section>
+
+  <section class="ch ch-contact" id="contact" data-i="5">
+    <div class="ch-in">
+      <h2 class="display" data-dissolve>Your next car<br>starts here.</h2>
+      <p class="blurb">Viewings are by appointment. Tell us the car you're after, or the one you're selling, and we'll come back to you.</p>
+      <p class="picked" hidden>About: <b></b></p>
+      <div class="actions">
+        <a class="btn btn-solid" data-contact="email" href="#contact">Book a viewing</a>
+        <a class="btn btn-line" data-contact="whatsapp" href="#contact">Message us on WhatsApp</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <a class="brand" href="#top">pretty<i>-</i>car</a>
+    <p>Exceptional cars, bought, sold and part-exchanged.</p>
+    <nav aria-label="Footer">
+      <a href="#x6">Showroom</a>
+      <a href="#sell">Sell your car</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <small>Specifications are the manufacturers' figures; each car's listing has its own details. © 2026 pretty-car</small>
+  </div>
+</footer>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
