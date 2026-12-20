@@ -6,8 +6,8 @@ const CONTACT = {
   email: '',        // e.g. 'sales@your-domain.com'
   whatsapp: '',     // international number, digits only, e.g. '447700900123'
 };
-const CAR_NAMES = ['BMW X6 M Competition', 'Porsche 911 Carrera GTS', 'Lamborghini Urus SE'];
-const CAR_ANCHORS = ['#x6', '#gts', '#urus'];
+const CAR_NAMES = ['BMW X6 M Competition', 'Porsche 911 Targa 4S', 'Lamborghini Urus Performante'];
+const CAR_ANCHORS = ['#x6', '#targa', '#urus'];
 
 const root = document.documentElement;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -24,13 +24,11 @@ function isIntegratedGpu() {
     return /intel|uhd|iris|mali|adreno|powervr|swiftshader|llvmpipe|basic render/i.test(name);
   } catch { return true; }
 }
-// phones get the 2K-texture copies of the cars
-const light = matchMedia('(max-width: 900px), (pointer: coarse)').matches;
 
 // ---------- Showroom
 const veil = document.querySelector('.veil');
 const show = createShowroom(document.querySelector('.stage'), {
-  gfx, light, integrated: isIntegratedGpu(), reducedMotion: RM,
+  gfx, integrated: isIntegratedGpu(), reducedMotion: RM,
   onProgress: (p) => veil.style.setProperty('--p', p),
 });
 window.__show = show;   // handy for tuning in the console

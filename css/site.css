@@ -212,6 +212,8 @@ h2.display { font-size: clamp(48px, 6.6vw, 124px); }
 .foot nav a { text-decoration: none; font-weight: 500; }
 .foot nav a:hover { color: var(--car); }
 .foot small { grid-column: 1 / -1; color: var(--mute); font-size: 13px; }
+.foot .credits { margin-top: -10px; font-size: 12px; line-height: 1.5; max-width: 80ch; }
+.foot .credits a { color: inherit; }
 
 /* ---------- Narrow screens: text drops below the car */
 @media (max-width: 900px) {

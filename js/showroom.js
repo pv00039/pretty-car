@@ -14,15 +14,18 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* The lineup, left to right. Sizes are the real cars' (metres); a model is scaled to its length.
-   yawFix turns a model whose nose doesn't face +Z; lamps are headlight positions as fractions of
-   width / height / length from the car's centre. */
+   yawFix turns a model whose nose doesn't face +Z. The models are Sketchfab cars (CC BY 4.0, credited in the
+   footer): `paintMat` names the body-paint material, which gets the car's paint colour (or `body`, when the
+   metallic finish needs a deeper tone than the page accent) and a clearcoat, and
+   `lampMat` names the headlight material, used to place the headlight glows. `lamps` is the fallback position,
+   as fractions of width / height / length from the car's centre. */
 export const CARS = [
   { id: 'x6', file: 'assets/models/bmw.glb', length: 4.94, width: 2.02, height: 1.70, paint: '#3ec24b',
-    x: -4.1, z: 0, yawFix: 0, lamps: { x: 0.33, y: 0.47, z: 0.485 } },
-  { id: '911', file: 'assets/models/porsche.glb', length: 4.54, width: 1.85, height: 1.30, paint: '#8a1838',
-    x: 0, z: 0.55, yawFix: 0, lamps: { x: 0.34, y: 0.52, z: 0.46 } },
-  { id: 'urus', file: 'assets/models/urus.glb', length: 5.12, width: 2.02, height: 1.64, paint: '#ff6a14',
-    x: 4.1, z: 0, yawFix: 0, lamps: { x: 0.36, y: 0.5, z: 0.48 } },
+    x: -4.1, z: 0, yawFix: 0, paintMat: /^Material$/, lampMat: /^Material\.003$/, tint: { 'Material.007': '#17181b' }, lamps: { x: 0.33, y: 0.47, z: 0.485 } },
+  { id: '911', file: 'assets/models/porsche.glb', length: 4.52, width: 1.85, height: 1.30, paint: '#8a1838', body: '#4d0a19',
+    x: 0, z: 0.55, yawFix: 0, paintMat: /PAINT_COLOR/, lampMat: /^LIGHTS/, lamps: { x: 0.34, y: 0.52, z: 0.46 } },
+  { id: 'urus', file: 'assets/models/urus.glb', length: 5.14, width: 2.02, height: 1.64, paint: '#ff6a14',
+    x: 4.1, z: 0, yawFix: 0, paintMat: /Paint_Material/, lampMat: /LightEmissiveA/, lamps: { x: 0.36, y: 0.5, z: 0.48 } },
 ];
 // Each car is aimed at the opening camera, then turned the same amount to its right, so all three read alike:
 // nose toward the viewer's right, right-hand flank on show. A hovered car slowly swings round to watch you.
@@ -236,24 +239,42 @@ export function createShowroom(canvas, opts = {}) {
 
   function setupCar(car, root) {
     fit(car, root);
-    const masks = new Map();
+    const lampPts = [[], []];   // headlight vertices, left and right, in the car's own space
+    const L0 = car.dims.z, W0 = car.dims.x, _v = new THREE.Vector3();
+    root.updateMatrixWorld(true);
     root.traverse(o => {
       if (!o.isMesh) return;
       const ms = Array.isArray(o.material) ? o.material : [o.material];
       const out = ms.map(m => {
         ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'].forEach(k => { if (m[k]) m[k].anisotropy = maxAniso; });
-        // a lacquered clearcoat over the paint (and a lighter one over glass and gloss trim), from a mask of the colour map
-        const p = m.isMeshPhysicalMaterial ? m : new THREE.MeshPhysicalMaterial().copy(m);
-        if (p.map && p.map.image) {
-          if (!masks.has(p.map)) masks.set(p.map, paintMask(p.map));
-          p.clearcoatMap = masks.get(p.map);
+        let p = m;
+        if (car.cfg.paintMat.test(m.name)) {
+          // body paint: the car's colour under a deep clearcoat
+          if (!m.isMeshPhysicalMaterial) { p = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(p, m); p.defines = { STANDARD: '', PHYSICAL: '' }; }
+          p.color.set(car.cfg.body || car.cfg.paint); p.map = null;
+          p.metalness = 0.5; p.roughness = 0.32; p.clearcoat = 1; p.clearcoatRoughness = 0.035;
+          p.userData.paint = true;
         }
-        p.clearcoat = 1; p.clearcoatRoughness = 0.045;
+        const tint = car.cfg.tint?.[p.name];   // parts recoloured to match the listing, e.g. black wheels
+        if (tint) { p.color.set(tint); p.map = null; p.metalness = 0.6; p.roughness = 0.3; }
+        if (p.transmission > 0 || /glass|window/i.test(p.name)) {
+          // glass: plain see-through instead of refraction, which would cost a whole extra render of the scene
+          p.transmission = 0; p.transparent = true; p.depthWrite = false;
+          p.opacity = Math.min(p.opacity, 0.55); p.roughness = 0.02; p.metalness = 0;
+        }
+        if (p.emissive && p.emissive.getHSL({}).l > 0.01) p.userData.glow = p.emissiveIntensity;   // lamps that light up with the car
         p.userData.base = p.color ? p.color.clone() : null;
         car.mats.push(p);
         return p;
       });
       o.material = Array.isArray(o.material) ? out : out[0];
+      if (car.cfg.lampMat.test(ms[0].name) && o.geometry.attributes.position) {
+        const pos = o.geometry.attributes.position;
+        for (let k = 0; k < pos.count; k += 3) {
+          _v.fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld);
+          if (_v.z > L0 * 0.3 && Math.abs(_v.x) > W0 * 0.12) lampPts[_v.x > 0 ? 1 : 0].push(_v.clone());
+        }
+      }
     });
     car.pivot.add(root);
     // headlights: a soft glowing core in front of each lamp
@@ -261,7 +282,13 @@ export function createShowroom(canvas, opts = {}) {
     const lp = car.cfg.lamps;
     [-1, 1].forEach(side => {
       const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
-      core.position.set(side * W * lp.x, H * lp.y, L * lp.z + 0.05);
+      const pts = lampPts[side > 0 ? 1 : 0];
+      if (pts.length > 8) {   // the middle of the front-most part of that headlight, just proud of the glass
+        pts.sort((a, b) => b.z - a.z);
+        const front = pts.slice(0, Math.max(8, Math.floor(pts.length * 0.35)));
+        const c = front.reduce((a, v) => a.add(v), new THREE.Vector3()).multiplyScalar(1 / front.length);
+        core.position.set(c.x, c.y, c.z + 0.06);
+      } else core.position.set(side * W * lp.x, H * lp.y, L * lp.z + 0.05);
       core.scale.setScalar(0.62); core.renderOrder = 5; core.layers.set(1);
       car.pivot.add(core); car.lamps.push(core);
     });
@@ -290,7 +317,7 @@ export function createShowroom(canvas, opts = {}) {
 
   let loaded = 0;
   const ready = Promise.all(cars.map(car => new Promise(res => {
-    loader.load(opts.light ? car.cfg.file.replace('.glb', '-m.glb') : car.cfg.file, gltf => { setupCar(car, gltf.scene); car.real = true; res(); },
+    loader.load(car.cfg.file, gltf => { setupCar(car, gltf.scene); car.real = true; res(); },
       undefined,
       () => { setupCar(car, standIn(car)); car.real = false; res(); });
   }).then(() => { loaded++; opts.onProgress?.(loaded / cars.length); })));
@@ -551,7 +578,11 @@ export function createShowroom(canvas, opts = {}) {
       const other = car.i === maxI ? 0 : maxE;
       car.dim += (other - car.dim) * Math.min(1, dt * 2.4);
       const dimK = 1 - car.dim * lerp(THEMES.night.dim, THEMES.day.dim, themeT);
-      car.mats.forEach(m => { if (m.userData.base) m.color.copy(m.userData.base).multiplyScalar(dimK); m.envMapIntensity = dimK; });
+      car.mats.forEach(m => {
+        if (m.userData.base) m.color.copy(m.userData.base).multiplyScalar(dimK);
+        m.envMapIntensity = dimK;
+        if (m.userData.glow != null) m.emissiveIntensity = m.userData.glow * (0.3 + 0.9 * car.light) * dimK * dimK;   // the model's own lamps wake with it
+      });
       // floor uniforms
       carA[car.i].set(car.group.position.x, car.group.position.z, car.group.rotation.y, car.dims.z);
       carB[car.i].set(car.dims.x, wake, car.beam, 0);
@@ -596,26 +627,4 @@ function makeGlowTexture() {
   g.addColorStop(0.35, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = g; x.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
-/* Clearcoat mask from a car's colour map: saturated paint gets the full lacquer, black glass and trim a lighter
-   coat, everything else a little. Drawn from the same image as the map, so it lines up with the same UVs. */
-function paintMask(tex) {
-  const S = 1024, c = document.createElement('canvas'); c.width = c.height = S;
-  const x = c.getContext('2d', { willReadFrequently: true });
-  x.drawImage(tex.image, 0, 0, S, S);
-  const d = x.getImageData(0, 0, S, S), p = d.data;
-  for (let i = 0; i < p.length; i += 4) {
-    const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255;
-    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx > 0 ? (mx - mn) / mx : 0;
-    let k = 0.25;
-    if (sat > 0.3 && mx > 0.12) k = 1;            // paint
-    else if (mx < 0.16) k = 0.5;                  // black glass, gloss trim
-    else if (sat < 0.12 && mx > 0.62) k = 0.6;    // lights, chrome
-    const v = k * 255; p[i] = p[i + 1] = p[i + 2] = v; p[i + 3] = 255;
-  }
-  x.putImageData(d, 0, 0);
-  const t = new THREE.CanvasTexture(c);
-  t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.channel = tex.channel;
-  return t;
 }
