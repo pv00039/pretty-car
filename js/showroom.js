@@ -20,7 +20,7 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
    `lampMat` names the headlight material, used to place the headlight glows. `lamps` is the fallback position,
    as fractions of width / height / length from the car's centre. */
 export const CARS = [
-  { id: 'x5', file: 'assets/models/bmw-x5.glb', length: 4.94, width: 2.02, height: 1.75, paint: '#3ec24b',
+  { id: 'x5', file: 'assets/models/bmw-x5.glb', length: 4.94, width: 2.02, height: 1.75, paint: '#8e9399', body: '#8a8d90',
     x: -4.1, z: 0, yawFix: 0, paintMat: /^Marina_Bay_Blue_Metallic$/, lampMat: /^HeadLights_Glass$/, lamps: { x: 0.33, y: 0.47, z: 0.485 } },
   { id: '911', file: 'assets/models/porsche.glb', length: 4.52, width: 1.85, height: 1.30, paint: '#8a1838', body: '#4d0a19',
     x: 0, z: 0.55, yawFix: 0, paintMat: /PAINT_COLOR/, lampMat: /^LIGHTS/, lamps: { x: 0.34, y: 0.52, z: 0.46 } },
