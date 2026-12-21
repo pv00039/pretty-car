@@ -162,7 +162,11 @@ a { color: inherit; }
     0 calc(var(--v, 0) * 0.9px) calc(var(--va, 0) * 0.45px) rgb(var(--ink-rgb) / .32),
     0 calc(var(--v, 0) * 2.1px) calc(var(--va, 0) * 1.1px) rgb(var(--ink-rgb) / .16);
 }
-.display .w { display: inline-block; white-space: nowrap; will-change: transform, opacity; }
+.display .w { display: inline-block; white-space: nowrap; will-change: transform, opacity;
+  /* Bebas has no italic, so the browser slants it, and the top of each word's last letter leans past the word's box.
+     Safari (iPhone) paints an animated word only inside that box and cut the letter off. The padding takes the box
+     past the lean; the negative margin gives the room back, so spacing and line breaks stay as they were. */
+  padding: .08em .24em .12em 0; margin: -.08em -.24em -.12em 0; }
 .display .c { display: inline-block; }
 h2.display { font-size: clamp(48px, 6.6vw, 124px); }
 /* Romanian: the comma under Ș/Ț and the marks over Ă/Â/Î need the room between lines */
